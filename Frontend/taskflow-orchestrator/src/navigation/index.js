@@ -1,6 +1,6 @@
 import React from 'react';
 import { TouchableOpacity, View, Text } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
@@ -29,6 +29,8 @@ import ProductivityScreen from '../screens/ProductivityScreen';
 import FocusScreen from '../screens/FocusScreen';
 import ExportScreen from '../screens/ExportScreen';
 import SyncScreen from '../screens/SyncScreen';
+import AppearanceScreen from '../screens/AppearanceScreen';
+import QrTaskScreen from '../screens/QrTaskScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -89,10 +91,12 @@ function Tabs() {
 }
 
 export default function Navigation() {
-  const { user } = useApp();
+  const { user, appearance } = useApp();
+  const baseTheme = appearance.mode === 'dark' ? DarkTheme : DefaultTheme;
+  const navigationTheme = { ...baseTheme, colors: { ...baseTheme.colors, primary: colors.primary, background: colors.bg, card: colors.card, text: colors.text, border: colors.border } };
   return (
-    <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerTitleStyle: { fontWeight: '700' } }}>
+    <NavigationContainer theme={navigationTheme}>
+      <Stack.Navigator screenOptions={{ headerTitleStyle: { fontWeight: '700' }, headerStyle: { backgroundColor: colors.card }, headerTintColor: colors.text, headerShadowVisible: false, contentStyle: { backgroundColor: colors.bg } }}>
         {!user ? (
           <>
             <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
@@ -116,6 +120,8 @@ export default function Navigation() {
             <Stack.Screen name="Historico" component={HistoryScreen} options={{ title: 'Histórico' }} />
             <Stack.Screen name="Usuarios" component={UsersScreen} options={{ title: 'Usuários' }} />
             <Stack.Screen name="Permissoes" component={PermissionsScreen} options={{ title: 'Níveis de acesso' }} />
+            <Stack.Screen name="Aparencia" component={AppearanceScreen} options={{ title: 'Aparência' }} />
+            <Stack.Screen name="CriarPorQr" component={QrTaskScreen} options={{ title: 'Criar tarefa por QR Code' }} />
           </>
         )}
       </Stack.Navigator>

@@ -17,7 +17,8 @@
     "web": {},
     "plugins": [
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      ["expo-camera", { "cameraPermission": "Permita que o TaskFlow leia QR Codes para criar tarefas.", "barcodeScannerEnabled": true, "recordAudioAndroid": false }]
     ]
   }
 }

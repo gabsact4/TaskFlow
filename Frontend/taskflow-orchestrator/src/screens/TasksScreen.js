@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import { colors, STATUS, STATUS_ORDER, PRIORITY, PRIORITY_ORDER } from '../theme';
 import { Chip, ChipRow, Fab, EmptyState } from '../components/ui';
 import TaskCard from '../components/TaskCard';
+import VoiceInputButton from '../components/VoiceInputButton';
 
 export default function TasksScreen({ navigation }) {
   const { user, visibleTasks, can } = useApp();
@@ -18,7 +19,7 @@ export default function TasksScreen({ navigation }) {
       visibleTasks
         .filter((t) => (!status || t.status === status) && (!priority || t.priority === priority))
         .filter((t) => !onlyMine || t.assigneeId === user.id)
-        .filter((t) => !q.trim() || t.title.toLowerCase().includes(q.trim().toLowerCase()))
+        .filter((t) => !q.trim() || t.title.toLowerCase().includes(q.trim().toLowerCase()) || (t.tags || []).some((tag) => tag.toLowerCase().includes(q.trim().toLowerCase())))
         .sort((a, b) => (a.dueDate > b.dueDate ? 1 : -1)),
     [visibleTasks, status, priority, onlyMine, q, user]
   );
@@ -29,6 +30,7 @@ export default function TasksScreen({ navigation }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.border, marginBottom: 10 }}>
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput value={q} onChangeText={setQ} placeholder="Buscar tarefas" placeholderTextColor={colors.muted} style={{ flex: 1, paddingVertical: 10, paddingHorizontal: 8, color: colors.text }} />
+          <VoiceInputButton label="Buscar por voz" onTranscript={(transcript) => setQ(transcript.replace(/^(buscar|procure|encontre)\s+(as?\s+)?tarefas?\s*/i, '').trim())} style={{ borderWidth: 0, minHeight: 38, paddingHorizontal: 4 }} />
         </View>
         <ChipRow>
           <Chip label="Minhas" active={onlyMine} onPress={() => setOnlyMine(!onlyMine)} />

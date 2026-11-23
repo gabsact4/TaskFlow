@@ -48,6 +48,7 @@ export const normalizeUser = (u) => ({ ...u, id: String(u.id), role: ({ ADMIN: '
 export const normalizeProject = (p) => ({ ...p, id: String(p.id), ownerId: String(p.ownerId), memberIds: [...new Set([String(p.ownerId), ...(p.memberIds || []).map(String)])], color: '#4F46E5', deadline: null, status: p.status?.toLowerCase() });
 export const normalizeTask = (t) => ({
   ...t,
+  tags: Array.isArray(t.tags) ? t.tags : [],
   id: String(t.id), projectId: String(t.projectId), assigneeId: t.assigneeId == null ? null : String(t.assigneeId),
   parentTaskId: t.parentTaskId == null ? null : String(t.parentTaskId),
   creatorId: String(t.creatorId), status: ({ TODO: 'todo', IN_PROGRESS: 'doing', REVIEW: 'review', DONE: 'done' })[t.status] || 'todo',

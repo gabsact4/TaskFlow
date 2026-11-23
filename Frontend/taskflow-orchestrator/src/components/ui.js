@@ -5,11 +5,11 @@ import { colors, radius, shadow } from '../theme';
 
 export const Card = ({ children, style, onPress }) =>
   onPress ? (
-    <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={[s.card, style]}>
+    <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={[s.card, { backgroundColor: colors.card, borderColor: colors.border }, style]}>
       {children}
     </TouchableOpacity>
   ) : (
-    <View style={[s.card, style]}>{children}</View>
+    <View style={[s.card, { backgroundColor: colors.card, borderColor: colors.border }, style]}>{children}</View>
   );
 
 export const Badge = ({ label, color = colors.primary, style }) => (
@@ -94,17 +94,17 @@ export const EmptyState = ({ icon = 'file-tray-outline', text }) => (
 
 export const Field = ({ label, style, ...props }) => (
   <View style={{ marginBottom: 14 }}>
-    {label ? <Text style={s.label}>{label}</Text> : null}
+    {label ? <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text, marginBottom: 6 }}>{label}</Text> : null}
     <TextInput
       placeholderTextColor={colors.muted}
       {...props}
-      style={[s.input, props.multiline && { height: 96, textAlignVertical: 'top' }, style]}
+      style={[s.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.text }, props.multiline && { height: 96, textAlignVertical: 'top' }, style]}
     />
   </View>
 );
 
 export const Fab = ({ onPress, icon = 'add' }) => (
-  <TouchableOpacity onPress={onPress} activeOpacity={0.9} style={s.fab}>
+  <TouchableOpacity onPress={onPress} activeOpacity={0.9} style={[s.fab, { backgroundColor: colors.primary }]}>
     <Ionicons name={icon} size={28} color="#fff" />
   </TouchableOpacity>
 );

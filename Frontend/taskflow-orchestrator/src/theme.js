@@ -13,6 +13,32 @@ export const colors = {
   info: '#0EA5E9',
 };
 
+const palettes = {
+  indigo: '#4F46E5',
+  blue: '#2563EB',
+  emerald: '#059669',
+  rose: '#E11D48',
+  violet: '#7C3AED',
+};
+
+export const accentOptions = Object.entries(palettes).map(([id, color]) => ({ id, color }));
+
+export function applyAppearance(mode = 'light', accent = 'indigo') {
+  const dark = mode === 'dark';
+  Object.assign(colors, {
+    primary: palettes[accent] || palettes.indigo,
+    bg: dark ? '#111827' : '#F3F4F6',
+    card: dark ? '#1F2937' : '#FFFFFF',
+    text: dark ? '#F9FAFB' : '#111827',
+    muted: dark ? '#9CA3AF' : '#6B7280',
+    border: dark ? '#374151' : '#E5E7EB',
+    success: dark ? '#4ADE80' : '#16A34A',
+    warning: dark ? '#FBBF24' : '#F59E0B',
+    danger: dark ? '#F87171' : '#DC2626',
+    info: dark ? '#38BDF8' : '#0EA5E9',
+  });
+}
+
 export const radius = { xs: 6, sm: 10, md: 14, lg: 18, pill: 999 };
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 };
 

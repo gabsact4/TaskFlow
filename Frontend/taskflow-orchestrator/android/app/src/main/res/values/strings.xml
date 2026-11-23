@@ -1,3 +1,4 @@
 <resources>
   <string name="app_name">TaskFlow Orchestrator</string>
+  <string name="taskflow_widget_name">TaskFlow</string>
 </resources>

@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { applyAppearance } from '../theme';
 import { request, setToken, normalizeUser, normalizeProject, normalizeTask, apiStatus } from '../api';
 import { can as roleCan } from '../utils/permissions';
 import { clearAccessToken, loadOfflineData, loadOfflineQueue, persistSession, restoreSession, saveOfflineData, saveOfflineQueue } from '../offlineStore';
@@ -13,6 +15,7 @@ const activeTimerRequest = () => request('/productivity/timer/active').catch((er
 const localMutationId = () => `offline-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 const taskCreateBody = (data) => ({
   title: data.title, description: data.description || '', status: apiStatus(data.status || 'todo'), priority: (data.priority || 'medium').toUpperCase(),
+  tags: data.tags || [],
   dueDate: data.dueDate || null, plannedStartDate: data.plannedStartDate || null,
   estimatedHours: data.estimatedHours == null || data.estimatedHours === '' ? null : Number(data.estimatedHours),
   projectId: Number(data.projectId), assigneeId: data.assigneeId ? Number(data.assigneeId) : null,
@@ -23,6 +26,7 @@ const taskUpdateBody = (task, changes) => {
   const assigneeId = Object.prototype.hasOwnProperty.call(changes, 'assigneeId') ? changes.assigneeId : task.assigneeId;
   return {
     title: changes.title ?? task.title, description: changes.description ?? task.description ?? '',
+    tags: changes.tags ?? task.tags ?? [],
     status: apiStatus(changes.status ?? task.status), priority: (changes.priority ?? task.priority).toUpperCase(),
     dueDate: changes.dueDate === undefined ? task.dueDate : changes.dueDate || null,
     plannedStartDate: changes.plannedStartDate === undefined ? task.plannedStartDate : changes.plannedStartDate || null,
@@ -54,6 +58,7 @@ const changesAlreadyApplied = (task, changes) => {
 };
 
 const Ctx = createContext(null);
+const APPEARANCE_KEY = 'taskflow.appearance.v1';
 export const useApp = () => useContext(Ctx);
 
 export function AppProvider({ children }) {
@@ -73,9 +78,33 @@ export function AppProvider({ children }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [appearance, setAppearance] = useState({ mode: 'light', accent: 'indigo' });
   const can = useCallback((action) => !!user && roleCan(user.role, action), [user]);
   const getUser = useCallback((id) => users.find((u) => u.id === String(id)), [users]);
   const getProject = useCallback((id) => projects.find((p) => p.id === String(id)), [projects]);
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(APPEARANCE_KEY).then((raw) => {
+      if (!active || !raw) return;
+      try {
+        const saved = JSON.parse(raw);
+        const next = { mode: saved.mode === 'dark' ? 'dark' : 'light', accent: saved.accent || 'indigo' };
+        applyAppearance(next.mode, next.accent);
+        setAppearance(next);
+      } catch { /* Ignora preferências inválidas e mantém o padrão claro. */ }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const updateAppearance = useCallback(async (changes) => {
+    setAppearance((current) => {
+      const next = { ...current, ...changes };
+      applyAppearance(next.mode, next.accent);
+      AsyncStorage.setItem(APPEARANCE_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
 
   useEffect(() => { taskCacheRef.current = tasks; }, [tasks]);
 
@@ -513,6 +542,7 @@ export function AppProvider({ children }) {
 
   const value = {
     user, users, projects, tasks, history: [], error, loading, busy, refresh, activeTimer, online, offlineQueue, resolveOfflineConflict,
+    appearance, updateAppearance,
     visibleProjects, visibleTasks, can, canChangeStatus, canManageTask, getUser, getProject,
     login, register, loginAs: noop, logout, addTask, setTaskStatus, setTaskAssignee, setTaskPriority, setTaskRecurrence,
     toggleChecklistItem, addChecklistItem, deleteChecklistItem, deleteTask, updateTask, addProject, updateProject,

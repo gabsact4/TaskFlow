@@ -11,10 +11,11 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { analyzeSentiment, googleCalendarUrl, suggestActionSteps, suggestTags } from '../utils/smartFeatures';
 
 export default function TaskDetailScreen({ route, navigation }) {
   const { id } = route.params;
-  const { user, tasks, users, getUser, getProject, canManageTask, canChangeStatus, activeTimer, startTaskTimer, pauseTaskTimer, resumeTaskTimer, stopTaskTimer, setTaskStatus, setTaskAssignee, setTaskPriority, setTaskRecurrence, deleteTask, addChecklistItem, toggleChecklistItem, deleteChecklistItem, addTask } = useApp();
+  const { user, tasks, users, getUser, getProject, canManageTask, canChangeStatus, activeTimer, startTaskTimer, pauseTaskTimer, resumeTaskTimer, stopTaskTimer, setTaskStatus, setTaskAssignee, setTaskPriority, setTaskRecurrence, deleteTask, addChecklistItem, toggleChecklistItem, deleteChecklistItem, addTask, updateTask } = useApp();
   const [newItem, setNewItem] = React.useState('');
   const [newSubtask, setNewSubtask] = React.useState('');
   const [recurrenceEndDate, setRecurrenceEndDate] = React.useState('');
@@ -31,6 +32,8 @@ export default function TaskDetailScreen({ route, navigation }) {
   const [uploading, setUploading] = React.useState(false);
   const [timerTick, setTimerTick] = React.useState(Date.now());
   const [timerBusy, setTimerBusy] = React.useState(false);
+  const [actionPlan, setActionPlan] = React.useState([]);
+  const [buildingPlan, setBuildingPlan] = React.useState(false);
   React.useEffect(() => { const ticker = setInterval(() => setTimerTick(Date.now()), 1000); return () => clearInterval(ticker); }, []);
   const task = tasks.find((t) => t.id === id);
   React.useEffect(() => setRecurrenceEndDate(task?.recurrenceEndDate || ''), [task?.id, task?.recurrenceEndDate]);
@@ -147,10 +150,28 @@ export default function TaskDetailScreen({ route, navigation }) {
       { text: 'Excluir', style: 'destructive', onPress: () => deleteTask(id).then(() => navigation.goBack()).catch((e) => Alert.alert('Não foi possível excluir a tarefa', e.message)) },
     ]);
 
+  const addToCalendar = async () => {
+    try { await Linking.openURL(googleCalendarUrl({ ...task, projectName: project?.name })); }
+    catch { Alert.alert('Não foi possível abrir o Google Calendar', 'Tente novamente no navegador.'); }
+  };
+  const generateActionPlan = () => setActionPlan(suggestActionSteps(task));
+  const applyActionPlan = async () => {
+    setBuildingPlan(true);
+    try {
+      for (const step of actionPlan) await addChecklistItem(id, step);
+      setActionPlan([]);
+      Alert.alert('Roteiro aplicado', 'As etapas foram adicionadas ao checklist da tarefa.');
+    } catch (error) { Alert.alert('Não foi possível aplicar o roteiro', error.message); }
+    finally { setBuildingPlan(false); }
+  };
+
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
       <Card>
         <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text }}>{task.title}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>{(task.tags || []).map((tag) => <Chip key={tag} label={`#${tag}`} active color={colors.primary} />)}</View>
+        {canEdit ? <View style={{ marginTop: 8 }}><Text style={{ color: colors.muted, fontSize: 12, marginBottom: 6 }}>Etiquetas inteligentes</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{[...new Set([...suggestTags(`${task.title} ${task.description || ''}`), 'bug', 'design', 'frontend', 'backend', 'teste', 'documentação', 'urgente'])].slice(0, 8).map((tag) => <Chip key={tag} label={tag} active={(task.tags || []).includes(tag)} onPress={() => { const next = (task.tags || []).includes(tag) ? task.tags.filter((value) => value !== tag) : [...(task.tags || []), tag]; updateTask(task, { tags: next }).catch((error) => Alert.alert('Não foi possível salvar as etiquetas', error.message)); }} />)}</View></View> : null}
+        <Button title="Adicionar ao Google Calendar" icon="calendar-outline" variant="outline" onPress={addToCalendar} style={{ marginTop: 12 }} />
         <Text style={{ color: colors.muted, marginTop: 6 }}>{task.description || 'Sem descrição.'}</Text>
         <View style={{ height: 12 }} />
         <Row icon="folder-outline" label="Projeto" value={project ? project.name : '—'} />
@@ -174,6 +195,14 @@ export default function TaskDetailScreen({ route, navigation }) {
         </ChipRow> : null}
       </Card>
 
+      <SectionTitle>Roteiro automático</SectionTitle>
+      <Card>
+        <Text style={{ color: colors.muted, marginBottom: 10 }}>Gere etapas a partir da descrição da tarefa e revise antes de adicioná-las ao checklist.</Text>
+        {!actionPlan.length ? <Button title="Sugerir etapas" icon="git-branch-outline" onPress={generateActionPlan} /> : <>
+          {actionPlan.map((step, index) => <Text key={`${index}-${step}`} style={{ color: colors.text, paddingVertical: 5 }}>{index + 1}. {step}</Text>)}
+          <View style={{ flexDirection: 'row', marginTop: 8 }}><Button title="Gerar novamente" variant="outline" onPress={generateActionPlan} style={{ flex: 1, marginRight: 6 }} /><Button title={buildingPlan ? 'Aplicando…' : 'Adicionar ao checklist'} onPress={applyActionPlan} disabled={buildingPlan} style={{ flex: 1, marginLeft: 6 }} /></View>
+        </>}
+      </Card>
       <SectionTitle right={<Text style={{ color: colors.muted }}>{comments.length}</Text>}>Comentários</SectionTitle>
       <Card>
         {commentsError ? <Text style={{ color: colors.danger, marginBottom: 8 }}>{commentsError}</Text> : null}
@@ -184,6 +213,7 @@ export default function TaskDetailScreen({ route, navigation }) {
             {(String(comment.authorId) === user?.id || canEdit) ? <TouchableOpacity onPress={() => deleteComment(comment)} hitSlop={8} style={{ marginLeft: 8 }}><Ionicons name="trash-outline" size={17} color={colors.muted} /></TouchableOpacity> : null}
           </View>
           <Text style={{ color: colors.text, marginTop: 6, lineHeight: 20 }}>{comment.content}</Text>
+          {(() => { const sentiment = analyzeSentiment(comment.content); return <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginTop: 6 }}><Ionicons name={sentiment.icon} size={14} color={sentiment.color} /><Text style={{ color: sentiment.color, fontSize: 11, marginLeft: 4 }}>{sentiment.label}</Text></View>; })()}
         </View>)}
         {!comments.length && !commentsError ? <Text style={{ color: colors.muted, marginBottom: 10 }}>Ainda não há comentários nesta tarefa.</Text> : null}
         <TextInput value={commentText} onChangeText={setCommentText} placeholder="Escreva uma atualização para a equipe…" placeholderTextColor={colors.muted} multiline maxLength={2000} style={{ minHeight: 76, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, color: colors.text, textAlignVertical: 'top', marginTop: 8 }} />

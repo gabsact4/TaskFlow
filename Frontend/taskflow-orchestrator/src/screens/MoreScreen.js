@@ -20,6 +20,8 @@ export default function MoreScreen({ navigation }) {
     { icon: 'time-outline', label: 'Histórico de alterações', screen: 'Historico', show: can('viewHistory') },
     { icon: 'people-outline', label: 'Usuários e níveis de acesso', screen: 'Usuarios', show: can('manageUsers') },
     { icon: 'shield-checkmark-outline', label: 'Permissões por nível', screen: 'Permissoes', show: true },
+    { icon: 'color-palette-outline', label: 'Aparência e personalização', screen: 'Aparencia', show: true },
+    { icon: 'qr-code-outline', label: 'Criar tarefa por QR Code', screen: 'CriarPorQr', show: can('createTask') },
   ].filter((i) => i.show);
 
   return (

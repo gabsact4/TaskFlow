@@ -22,6 +22,7 @@ export default function TaskCard({ task, onPress, compact, showStatus = true }) 
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
         <Badge label={PRIORITY[task.priority].label} color={PRIORITY[task.priority].color} style={{ marginRight: 6, marginBottom: 4 }} />
+        {(task.tags || []).slice(0, 3).map((tag) => <Badge key={tag} label={`#${tag}`} color={colors.primary} style={{ marginRight: 6, marginBottom: 4 }} />)}
         {task.recurrence && task.recurrence !== 'none' ? <Badge label={`↻ ${RECURRENCE[task.recurrence]?.label || 'Recorrente'}`} color={colors.info} style={{ marginRight: 6, marginBottom: 4 }} /> : null}
         {subtaskCount > 0 ? <Badge label={`↳ ${subtaskCount} subtarefas`} color={colors.primary} style={{ marginRight: 6, marginBottom: 4 }} /> : null}
         {showStatus ? <Badge label={STATUS[task.status].label} color={STATUS[task.status].color} style={{ marginBottom: 4 }} /> : null}
