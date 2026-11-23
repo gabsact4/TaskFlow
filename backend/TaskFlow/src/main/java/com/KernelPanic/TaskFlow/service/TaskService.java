@@ -92,6 +92,7 @@ public class TaskService {
         Task task = Task.builder()
                 .title(request.title().trim())
                 .description(normalizeNullable(request.description()))
+                .tags(normalizeTags(request.tags()))
                 .status(request.status() == null ? TaskStatus.TODO : request.status())
                 .completedAt(request.status() == TaskStatus.DONE ? java.time.Instant.now() : null)
                 .clientMutationId(request.clientMutationId() == null || request.clientMutationId().isBlank() ? null : request.clientMutationId().trim())
@@ -110,7 +111,7 @@ public class TaskService {
 
         Task saved = taskRepository.saveAndFlush(task);
         java.util.Map<String, Object> createdDetails = new java.util.LinkedHashMap<>();
-        createdDetails.put("title", saved.getTitle()); createdDetails.put("description", saved.getDescription());
+        createdDetails.put("title", saved.getTitle()); createdDetails.put("description", saved.getDescription()); createdDetails.put("tags", saved.getTags());
         createdDetails.put("status", saved.getStatus()); createdDetails.put("priority", saved.getPriority()); createdDetails.put("dueDate", saved.getDueDate());
         createdDetails.put("plannedStartDate", saved.getPlannedStartDate()); createdDetails.put("estimatedHours", saved.getEstimatedHours());
         createdDetails.put("assigneeId", saved.getAssignee() == null ? null : saved.getAssignee().getId()); createdDetails.put("recurrence", saved.getRecurrence());
@@ -173,13 +174,14 @@ public class TaskService {
         java.util.Map<String, Object> before = new java.util.LinkedHashMap<>();
         before.put("title", task.getTitle()); before.put("status", previousStatus); before.put("priority", task.getPriority());
         before.put("dueDate", task.getDueDate()); before.put("assigneeId", task.getAssignee() == null ? null : task.getAssignee().getId());
-        before.put("description", task.getDescription()); before.put("plannedStartDate", task.getPlannedStartDate());
+        before.put("description", task.getDescription()); before.put("tags", task.getTags()); before.put("plannedStartDate", task.getPlannedStartDate());
         before.put("estimatedHours", task.getEstimatedHours()); before.put("recurrence", task.getRecurrence()); before.put("recurrenceEndDate", task.getRecurrenceEndDate());
 
         if ((currentUser.getRole() == com.KernelPanic.TaskFlow.enums.Role.DEV
             || currentUser.getRole() == com.KernelPanic.TaskFlow.enums.Role.USER)
             && (!Objects.equals(task.getTitle(), request.title().trim())
                 || !Objects.equals(task.getDescription(), normalizeNullable(request.description()))
+                || !Objects.equals(task.getTags() == null ? "" : task.getTags(), normalizeTags(request.tags()))
                 || task.getPriority() != request.priority()
                 || !Objects.equals(task.getDueDate(), request.dueDate())
                 || !Objects.equals(task.getPlannedStartDate(), request.plannedStartDate())
@@ -221,6 +223,7 @@ public class TaskService {
 
         task.setTitle(request.title().trim());
         task.setDescription(normalizeNullable(request.description()));
+        task.setTags(normalizeTags(request.tags()));
         task.setStatus(request.status());
         task.setCompletedAt(request.status() == TaskStatus.DONE
             ? (previousStatus == TaskStatus.DONE ? task.getCompletedAt() : java.time.Instant.now())
@@ -260,7 +263,7 @@ public class TaskService {
         java.util.Map<String, Object> after = new java.util.LinkedHashMap<>();
         after.put("title", saved.getTitle()); after.put("status", saved.getStatus()); after.put("priority", saved.getPriority());
         after.put("dueDate", saved.getDueDate()); after.put("assigneeId", saved.getAssignee() == null ? null : saved.getAssignee().getId());
-        after.put("description", saved.getDescription()); after.put("plannedStartDate", saved.getPlannedStartDate());
+        after.put("description", saved.getDescription()); after.put("tags", saved.getTags()); after.put("plannedStartDate", saved.getPlannedStartDate());
         after.put("estimatedHours", saved.getEstimatedHours()); after.put("recurrence", saved.getRecurrence()); after.put("recurrenceEndDate", saved.getRecurrenceEndDate());
         historyService.record(saved.getProject(), saved, currentUser, "TASK", saved.getId(), "UPDATED",
             "atualizou a tarefa \"" + saved.getTitle() + "\"", java.util.Map.of("before", before, "after", after));
@@ -430,5 +433,12 @@ public class TaskService {
 
     private String normalizeNullable(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private String normalizeTags(List<String> tags) {
+        if (tags == null) return "";
+        return tags.stream().filter(Objects::nonNull).map(String::trim).filter(value -> !value.isBlank())
+                .map(value -> value.replace(",", "")).distinct().limit(20)
+                .collect(java.util.stream.Collectors.joining(","));
     }
 }

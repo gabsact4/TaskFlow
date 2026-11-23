@@ -25,5 +25,6 @@ public record CreateTaskRequest(
         LocalDate recurrenceEndDate,
         LocalDate plannedStartDate,
         @DecimalMin("0.25") @DecimalMax("10000.00") BigDecimal estimatedHours,
-        @Size(max = 64) String clientMutationId
+        @Size(max = 64) String clientMutationId,
+        @Size(max = 20) java.util.List<@Size(max = 30) String> tags
 ) {}

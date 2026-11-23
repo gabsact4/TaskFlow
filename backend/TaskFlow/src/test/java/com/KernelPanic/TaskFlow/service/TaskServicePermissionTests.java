@@ -99,7 +99,7 @@ class TaskServicePermissionTests {
 
     private UpdateTaskRequest request(String title, TaskStatus status, Long version) {
         return new UpdateTaskRequest(title, "Description", status, TaskPriority.MEDIUM,
-            null, 1L, 2L, null, null, version, null, null);
+            null, 1L, 2L, null, null, version, null, null, null);
     }
 
     private User user(Long id, Role role) {

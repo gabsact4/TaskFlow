@@ -34,6 +34,10 @@ public class Task {
     @Column(length = 2000)
     private String description;
 
+    @Column(length = 1000, nullable = false)
+    @Builder.Default
+    private String tags = "";
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     @Builder.Default
