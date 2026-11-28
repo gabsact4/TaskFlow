@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
+import { requireOptionalNativeModule } from 'expo-modules-core';
 import { colors } from '../theme';
 
 export default function VoiceInputButton({ onTranscript, label = 'Falar', style }) {
@@ -75,6 +76,13 @@ export default function VoiceInputButton({ onTranscript, label = 'Falar', style 
     const isExpoGo = Constants.executionEnvironment === 'storeClient' || Constants.appOwnership === 'expo';
     if (isExpoGo) {
       setFeedback('O Expo Go não inclui reconhecimento de voz. Instale o APK de desenvolvimento do TaskFlow para usar o microfone no Android.');
+      return;
+    }
+
+    // This package calls requireNativeModule at import time. Older development
+    // builds may not contain the native module even when the JS package does.
+    if (!requireOptionalNativeModule('ExpoSpeechRecognition')) {
+      setFeedback('Este APK não inclui o módulo de voz. Gere e instale um novo APK de desenvolvimento do TaskFlow para habilitar o ditado.');
       return;
     }
 
