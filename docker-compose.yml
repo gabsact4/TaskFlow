@@ -7,7 +7,7 @@ services:
       MYSQL_PASSWORD: ${DB_PASSWORD:-taskflow_dev_password}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-taskflow_root_dev_password}
     ports:
-      - "3307:3306"
+      - "127.0.0.1:3307:3306"
     volumes:
       - taskflow-mysql-data:/var/lib/mysql
     healthcheck:
@@ -42,6 +42,14 @@ services:
     volumes:
       - taskflow-attachments:/app/taskflow-data/attachments
     restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--no-autoupdate", "--url", "http://backend:8080"]
+    depends_on:
+      - backend
+    restart: unless-stopped
+    profiles: ["public-api"]
 
   backup:
     image: mysql:8.4

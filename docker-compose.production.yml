@@ -1,0 +1,62 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: taskflow
+      MYSQL_USER: taskflow
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Configure DB_PASSWORD no .env.production}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Configure DB_ROOT_PASSWORD no .env.production}
+    volumes:
+      - taskflow-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$${MYSQL_ROOT_PASSWORD}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend/TaskFlow
+      dockerfile: Dockerfile
+    environment:
+      PORT: 8080
+      DB_URL: jdbc:mysql://db:3306/taskflow
+      DB_USERNAME: taskflow
+      DB_PASSWORD: ${DB_PASSWORD:?Configure DB_PASSWORD no .env.production}
+      JWT_SECRET: ${JWT_SECRET:?Configure JWT_SECRET no .env.production}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?Configure DATA_ENCRYPTION_KEY no .env.production}
+      TASKFLOW_ATTACHMENTS_DIRECTORY: /app/taskflow-data/attachments
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:?Configure WEBAUTHN_RP_ID no .env.production}
+      WEBAUTHN_RP_NAME: TaskFlow
+      WEBAUTHN_ORIGINS: ${WEBAUTHN_ORIGINS:?Configure WEBAUTHN_ORIGINS no .env.production}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?Configure CORS_ALLOWED_ORIGINS no .env.production}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - taskflow-attachments:/app/taskflow-data/attachments
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Configure API_DOMAIN no .env.production}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - taskflow-caddy-data:/data
+      - taskflow-caddy-config:/config
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  taskflow-mysql-data:
+  taskflow-attachments:
+  taskflow-caddy-data:
+  taskflow-caddy-config:

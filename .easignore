@@ -1,0 +1,33 @@
+# Keep the root .gitignore rules because EAS uses this file instead of all .gitignore files.
+.env
+.env.*
+!.env.example
+.DS_Store
+build/
+.idea
+.gradle
+local.properties
+*.iml
+*.hprof
+.cxx/
+gradle/gradle-daemon-jvm.properties
+app/src/main/java/inline/
+*.jsbundle
+
+# Expo app dependencies and caches.
+Frontend/taskflow-orchestrator/node_modules/
+Frontend/taskflow-orchestrator/.expo/
+Frontend/taskflow-orchestrator/dist/
+
+# Generated Android build output contains Windows absolute paths and must be
+# recreated by Gradle on the EAS Linux builder.
+Frontend/taskflow-orchestrator/android/build/
+Frontend/taskflow-orchestrator/android/.gradle/
+Frontend/taskflow-orchestrator/android/local.properties
+
+# Do not upload Git metadata or build artifacts from the rest of the monorepo.
+.git/
+**/node_modules/
+**/.expo/
+**/.gradle/
+**/build/

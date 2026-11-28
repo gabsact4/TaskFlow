@@ -55,6 +55,17 @@ run_backup() {
   log "Backup completed: ${db_file##*/}, ${files_file##*/}"
 }
 
+if [[ "${1:-}" == "--run-once" ]]; then
+  wait_for_database
+  run_backup
+  exit $?
+fi
+
+if [[ $# -ne 0 ]]; then
+  echo "Usage: backup.sh [--run-once]" >&2
+  exit 2
+fi
+
 wait_for_database
 while true; do
   now="$(date -u +%s)"
