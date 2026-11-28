@@ -6,13 +6,21 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Permita que o TaskFlow reconheça sua fala para preencher tarefas.",
+        "NSMicrophoneUsageDescription": "Permita que o TaskFlow use o microfone para ditar tarefas."
+      }
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#4F46E5"
       },
-      "package": "com.anonymous.taskfloworchestrator"
+      "package": "com.anonymous.taskfloworchestrator",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {},
     "plugins": [
@@ -32,9 +40,17 @@
         {
           "microphonePermission": "Permita que o TaskFlow use o microfone para ditar tarefas.",
           "speechRecognitionPermission": "Permita que o TaskFlow reconheça sua fala para preencher tarefas.",
-          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox", "com.google.android.tts"]
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.tts"
+          ]
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "ee04c0df-45b8-472c-8030-796a3e83a1a7"
+      }
+    }
   }
 }

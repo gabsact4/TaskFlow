@@ -2,3 +2,6 @@
 .env
 .env.*
 !.env.example
+
+# JDK local
+Frontend/taskflow-orchestrator/oracleJdk-27/
