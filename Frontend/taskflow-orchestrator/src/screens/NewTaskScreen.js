@@ -10,17 +10,19 @@ import { suggestTags } from '../utils/smartFeatures';
 const today = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; };
 
 export default function NewTaskScreen({ route, navigation }) {
-  const { visibleProjects, users, addTask } = useApp();
+  const { visibleProjects, users, canManageProject, addTask } = useApp();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [tags, setTags] = useState([]);
   const [projectId, setProjectId] = useState(route.params?.projectId || (visibleProjects[0] && visibleProjects[0].id));
-  const project = visibleProjects.find((p) => p.id === projectId);
+  const availableProjects = visibleProjects.filter(canManageProject);
+  const selectedProjectId = availableProjects.some((p) => p.id === projectId) ? projectId : availableProjects[0]?.id;
+  const project = availableProjects.find((p) => p.id === selectedProjectId);
   const [assigneeId, setAssigneeId] = useState(null);
   const [priority, setPriority] = useState('medium');
   const [plannedStartDate, setPlannedStartDate] = useState('');
   const [estimatedHours, setEstimatedHours] = useState('');
-  const [dueDate, setDueDate] = useState('');
+  const [dueDate, setDueDate] = useState(route.params?.dueDate || '');
   const [recurrence, setRecurrence] = useState('none');
   const [recurrenceEndDate, setRecurrenceEndDate] = useState('');
 
@@ -28,11 +30,11 @@ export default function NewTaskScreen({ route, navigation }) {
 
   const save = () => {
     if (!title.trim()) return Alert.alert('Atenção', 'Informe o título da tarefa.');
-    if (!projectId) return Alert.alert('Atenção', 'Selecione um projeto.');
+    if (!project) return Alert.alert('Acesso restrito', 'Seu perfil só pode criar tarefas em projetos próprios. Peça ao PO responsável para criar a tarefa ou adicionar você à equipe.');
     const effort = estimatedHours.trim() ? Number(estimatedHours.replace(',', '.')) : null;
     if (effort !== null && (!Number.isFinite(effort) || effort < 0.25 || effort > 10000)) return Alert.alert('Estimativa inválida', 'Informe entre 0,25 e 10.000 horas.');
     if (plannedStartDate && dueDate && plannedStartDate > dueDate) return Alert.alert('Período inválido', 'O início planejado deve ser anterior ou igual ao prazo.');
-    addTask({ title: title.trim(), description: description.trim(), tags, projectId, assigneeId, priority, plannedStartDate: plannedStartDate || null, estimatedHours: effort, dueDate: dueDate || null, recurrence, recurrenceEndDate: recurrenceEndDate || null })
+    addTask({ title: title.trim(), description: description.trim(), tags, projectId: selectedProjectId, assigneeId, priority, plannedStartDate: plannedStartDate || null, estimatedHours: effort, dueDate: dueDate || null, recurrence, recurrenceEndDate: recurrenceEndDate || null })
       .then(() => navigation.goBack()).catch((e) => Alert.alert('Não foi possível criar a tarefa', e.message));
   };
 
@@ -41,6 +43,7 @@ export default function NewTaskScreen({ route, navigation }) {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+      {!availableProjects.length ? <Text style={{ color: colors.warning, marginBottom: 12 }}>Seu perfil não pode criar tarefas nos projetos visíveis. Um PO precisa ser proprietário do projeto ou um Master pode criar tarefas em qualquer projeto.</Text> : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}><View style={{ flex: 1 }}><Field label="Título" value={title} onChangeText={(value) => { setTitle(value); setTags(suggestTags(`${value} ${description}`)); }} placeholder="Ex.: Criar tela de perfil" /></View><VoiceInputButton label="Ditado" style={{ marginLeft: 8, marginBottom: 14 }} onTranscript={(text) => { const clean = text.replace(/^(criar|nova) tarefa\s*/i, ''); setTitle(clean); setTags(suggestTags(`${clean} ${description}`)); }} /></View>
       <Field label="Descrição" value={description} onChangeText={(value) => { setDescription(value); setTags(suggestTags(`${title} ${value}`)); }} multiline placeholder="Detalhes da tarefa" />
       <Label>Etiquetas inteligentes</Label>
@@ -48,9 +51,9 @@ export default function NewTaskScreen({ route, navigation }) {
 
       <Label>Projeto</Label>
       <Wrap>
-        {visibleProjects.map((p) => (
+        {availableProjects.map((p) => (
           <View key={p.id} style={{ marginBottom: 8 }}>
-            <Chip label={p.name} active={projectId === p.id} color={p.color} onPress={() => { setProjectId(p.id); setAssigneeId(null); }} />
+            <Chip label={p.name} active={selectedProjectId === p.id} color={p.color} onPress={() => { setProjectId(p.id); setAssigneeId(null); }} />
           </View>
         ))}
       </Wrap>
@@ -81,7 +84,7 @@ export default function NewTaskScreen({ route, navigation }) {
         {RECURRENCE_ORDER.map((value) => <View key={value} style={{ marginBottom: 8 }}><Chip label={RECURRENCE[value].label} active={recurrence === value} onPress={() => setRecurrence(value)} /></View>)}
       </Wrap>
       {recurrence !== 'none' ? <DatePickerField label="Repetir até (opcional)" value={recurrenceEndDate} onChange={setRecurrenceEndDate} minDate={today()} placeholder="Sem data final" /> : null}
-      <Button title="Criar tarefa" icon="checkmark" onPress={save} />
+      <Button title="Criar tarefa" icon="checkmark" onPress={save} disabled={!availableProjects.length} />
     </ScrollView>
   );
 }

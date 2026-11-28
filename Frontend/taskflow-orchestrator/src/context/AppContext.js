@@ -7,11 +7,25 @@ import { can as roleCan } from '../utils/permissions';
 import { clearAccessToken, loadOfflineData, loadOfflineQueue, persistSession, restoreSession, saveOfflineData, saveOfflineQueue } from '../offlineStore';
 
 const isNetworkFailure = (error) => !error?.status && String(error?.message || '').includes('Não foi possível conectar');
-const activeTimerRequest = () => request('/productivity/timer/active').catch((error) => {
-  if (!error.status || error.status < 500) throw error;
-  console.warn('Não foi possível carregar o timer ativo:', error.message);
-  return null;
-});
+let timerRetryAfter = 0;
+let timerFailureLogged = false;
+const activeTimerRequest = async () => {
+  if (Date.now() < timerRetryAfter) return null;
+  try {
+    const timer = await request('/productivity/timer/active');
+    timerRetryAfter = 0;
+    timerFailureLogged = false;
+    return timer;
+  } catch (error) {
+    if (!error.status || error.status < 500) throw error;
+    timerRetryAfter = Date.now() + 60_000;
+    if (!timerFailureLogged) {
+      console.warn('Timer temporariamente indisponível. Nova tentativa em 1 minuto:', error.message);
+      timerFailureLogged = true;
+    }
+    return null;
+  }
+};
 const localMutationId = () => `offline-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 const taskCreateBody = (data) => ({
   title: data.title, description: data.description || '', status: apiStatus(data.status || 'todo'), priority: (data.priority || 'medium').toUpperCase(),
@@ -317,7 +331,7 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     if (!user) return undefined;
-    const timer = setInterval(() => refresh(), online ? 3000 : 15000);
+    const timer = setInterval(() => refresh(), online ? 15000 : 30000);
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') refresh();
     });
@@ -326,6 +340,7 @@ export function AppProvider({ children }) {
 
   const visibleProjects = useMemo(() => projects, [projects]);
   const visibleTasks = useMemo(() => tasks.filter((task) => !task.parentTaskId), [tasks]);
+  const canManageProject = (project) => !!user && (user.role === 'master' || (user.role === 'po' && project?.ownerId === user.id));
   const isProjectOwner = (task) => projects.find((project) => project.id === task.projectId)?.ownerId === user?.id;
   const canManageTask = (task) => !!user && (user.role === 'master' || (user.role === 'po' && isProjectOwner(task)));
   const canChangeStatus = (task) => canManageTask(task) || (user?.role === 'dev' && task.assigneeId === user.id);
@@ -543,7 +558,7 @@ export function AppProvider({ children }) {
   const value = {
     user, users, projects, tasks, history: [], error, loading, busy, refresh, activeTimer, online, offlineQueue, resolveOfflineConflict,
     appearance, updateAppearance,
-    visibleProjects, visibleTasks, can, canChangeStatus, canManageTask, getUser, getProject,
+    visibleProjects, visibleTasks, can, canManageProject, canChangeStatus, canManageTask, getUser, getProject,
     login, register, loginAs: noop, logout, addTask, setTaskStatus, setTaskAssignee, setTaskPriority, setTaskRecurrence,
     toggleChecklistItem, addChecklistItem, deleteChecklistItem, deleteTask, updateTask, addProject, updateProject,
     instantiateTaskTemplate, instantiateProjectTemplate,

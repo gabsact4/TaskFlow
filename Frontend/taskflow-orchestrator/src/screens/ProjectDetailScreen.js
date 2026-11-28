@@ -9,7 +9,7 @@ import { request } from '../api';
 
 export default function ProjectDetailScreen({ route, navigation }) {
   const { id } = route.params;
-  const { getProject, visibleTasks, can, users, updateProject } = useApp();
+  const { getProject, visibleTasks, can, canManageProject, users, updateProject } = useApp();
   const project = getProject(id);
   const [memberIds, setMemberIds] = useState(null);
   const [savingMembers, setSavingMembers] = useState(false);
@@ -67,7 +67,7 @@ export default function ProjectDetailScreen({ route, navigation }) {
       <Card>
         <SectionTitle>Equipe do projeto</SectionTitle>
         <Text style={{ color: colors.muted, marginBottom: 10 }}>Marque ou desmarque pessoas para adicionar ou remover do projeto.</Text>
-        {can('createProject') ? <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {canManageProject(project) ? <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {users.filter((person) => person.id !== project.ownerId).map((person) => {
             const selected = selectedMembers.includes(Number(person.id));
             return <View key={person.id} style={{ marginRight: 8, marginBottom: 8 }}><Chip label={`${selected ? '✓ ' : ''}${person.name}`} active={selected} onPress={() => setMemberIds((ids) => {
@@ -80,7 +80,7 @@ export default function ProjectDetailScreen({ route, navigation }) {
       </Card>
 
       <SectionTitle>Tarefas ({tasks.length})</SectionTitle>
-      {can('createTask') ? (
+      {can('createTask') && canManageProject(project) ? (
         <Button title="Nova tarefa neste projeto" icon="add" variant="outline" onPress={() => navigation.navigate('NovaTarefa', { projectId: id })} style={{ marginBottom: 12 }} />
       ) : null}
       {tasks.length === 0 ? <EmptyState text="Nenhuma tarefa neste projeto." /> : null}

@@ -1,6 +1,11 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 
-const host = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
+// Use o host do Metro no Expo Go (celular físico e emulador). 10.0.2.2
+// só funciona dentro do emulador Android e não é acessível pelo celular real.
+const expoHost = Constants.expoConfig?.hostUri?.split(':')[0]
+  || Constants.manifest?.debuggerHost?.split(':')[0];
+const host = Platform.OS === 'android' ? (expoHost || '10.0.2.2') : 'localhost';
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || `http://${host}:8080`).replace(/\/$/, '');
 
 let token = null;
@@ -23,10 +28,12 @@ export async function requestRaw(path, options = {}) {
       },
     });
   } catch {
-    throw new Error(`Não foi possível conectar ao backend em ${API_URL}.`);
+    throw new Error(`Não foi possível conectar ao backend em ${API_URL}. No celular, computador e telefone precisam estar na mesma rede Wi-Fi e a API deve estar acessível na porta 8080.`);
   }
   if (!response.ok) {
-    let message = `Erro ${response.status}.`;
+    let message = response.status === 403
+      ? `Acesso negado em /api${path} (403). Verifique se seu perfil tem permissão para esta ação.`
+      : `Erro ${response.status} em /api${path}.`;
     try {
       const body = await response.json();
       message = body.message || body.error || body.detail || message;

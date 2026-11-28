@@ -10,7 +10,7 @@ const DURATIONS = [15, 25, 50];
 const BREAK_MINUTES = 5;
 
 export default function FocusScreen() {
-  const { visibleTasks, activeTimer, startTaskTimer, pauseTaskTimer, resumeTaskTimer } = useApp();
+  const { visibleTasks, canManageTask, activeTimer, startTaskTimer, pauseTaskTimer, resumeTaskTimer } = useApp();
   const [focusSession, setFocusSession] = React.useState(null);
   const [selectedTaskId, setSelectedTaskId] = React.useState(null);
   const [minutes, setMinutes] = React.useState(25);
@@ -19,7 +19,7 @@ export default function FocusScreen() {
   const [tick, setTick] = React.useState(Date.now());
   const [busy, setBusy] = React.useState(false);
   const handledSession = React.useRef(null);
-  const availableTasks = visibleTasks.filter((task) => task.status !== 'done');
+  const availableTasks = visibleTasks.filter((task) => task.status !== 'done' && canManageTask(task));
 
   React.useEffect(() => {
     let mounted = true;

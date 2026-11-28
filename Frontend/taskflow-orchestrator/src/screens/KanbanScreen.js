@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { Alert, View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { colors, STATUS, STATUS_ORDER, PRIORITY } from '../theme';
@@ -13,7 +13,14 @@ export default function KanbanScreen({ navigation }) {
 
   const move = (task, dir) => {
     const i = STATUS_ORDER.indexOf(task.status) + dir;
-    if (i >= 0 && i < STATUS_ORDER.length) setTaskStatus(task.id, STATUS_ORDER[i]);
+    if (i >= 0 && i < STATUS_ORDER.length) {
+      setTaskStatus(task.id, STATUS_ORDER[i]).catch((error) => {
+        const message = error.status === 403
+          ? 'Sua conta não tem permissão para alterar o status desta tarefa.'
+          : error.message;
+        Alert.alert('Não foi possível mover a tarefa', message);
+      });
+    }
   };
 
   return (
@@ -30,7 +37,7 @@ export default function KanbanScreen({ navigation }) {
         {STATUS_ORDER.map((st) => {
           const col = tasks.filter((t) => t.status === st);
           return (
-            <View key={st} style={{ width: 280, marginRight: 12, backgroundColor: '#E5E7EB', borderRadius: 14, padding: 10 }}>
+            <View key={st} style={{ width: 280, marginRight: 12, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 14, padding: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: STATUS[st].color, marginRight: 8 }} />
                 <Text style={{ fontWeight: '800', color: colors.text, flex: 1 }}>{STATUS[st].label}</Text>
@@ -43,7 +50,7 @@ export default function KanbanScreen({ navigation }) {
                   const allowed = canChangeStatus(t);
                   const idx = STATUS_ORDER.indexOf(t.status);
                   return (
-                    <TouchableOpacity key={t.id} activeOpacity={0.85} onPress={() => navigation.navigate('TarefaDetalhe', { id: t.id })} style={{ backgroundColor: '#fff', borderRadius: 10, padding: 12, marginBottom: 8, borderLeftWidth: 4, borderLeftColor: PRIORITY[t.priority].color }}>
+                    <TouchableOpacity key={t.id} activeOpacity={0.85} onPress={() => navigation.navigate('TarefaDetalhe', { id: t.id })} style={{ backgroundColor: colors.bg, borderColor: colors.border, borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 8, borderLeftWidth: 4, borderLeftColor: PRIORITY[t.priority].color }}>
                       <Text style={{ fontWeight: '700', color: colors.text }} numberOfLines={2}>{t.title}</Text>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
                         <Text style={{ fontSize: 12, color: isOverdue(t) ? colors.danger : colors.muted }}>{formatDate(t.dueDate)}</Text>

@@ -12,7 +12,7 @@ const today = iso(new Date());
 const afterDays = (count) => { const date = new Date(); date.setDate(date.getDate() + count); return iso(date); };
 
 export default function TeamPlanningScreen() {
-  const { user } = useApp();
+  const { user, visibleProjects, tasks } = useApp();
   const [from, setFrom] = React.useState(today);
   const [to, setTo] = React.useState(afterDays(13));
   const [capacity, setCapacity] = React.useState(null);
@@ -27,10 +27,13 @@ export default function TeamPlanningScreen() {
     if (!from || !to || from > to) { setError('Selecione um intervalo de análise válido.'); setCapacity(null); return; }
     setLoading(true); setError('');
     try {
-      const [report, absenceRows] = await Promise.all([
+      const [reportResult, absenceResult] = await Promise.allSettled([
         request(`/team/capacity?from=${from}&to=${to}`), request('/absences'),
       ]);
-      setCapacity(report); setAbsences(absenceRows);
+      if (reportResult.status === 'fulfilled') setCapacity(reportResult.value);
+      if (absenceResult.status === 'fulfilled') setAbsences(absenceResult.value);
+      const failures = [reportResult, absenceResult].filter((result) => result.status === 'rejected');
+      if (failures.length) setError(failures.map((result) => result.reason?.message || 'Falha ao carregar dados.').join(' · '));
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
   }, [from, to]);
@@ -61,7 +64,12 @@ export default function TeamPlanningScreen() {
     } },
   ]);
 
-  const canReview = user?.role === 'master' || user?.role === 'po';
+  const canReview = (absence) => user?.role === 'master' || (user?.role === 'po' && visibleProjects.some((project) =>
+    project.ownerId === user.id && (
+      project.memberIds.filter((memberId) => memberId !== project.ownerId).includes(String(absence.userId))
+      || tasks.some((task) => task.projectId === project.id && task.assigneeId === String(absence.userId))
+    )
+  ));
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
       <Card>
@@ -111,8 +119,9 @@ export default function TeamPlanningScreen() {
 
       <SectionTitle>Solicitações de ausência</SectionTitle>
       {absences.map((absence) => {
-        const own = absence.userId === user?.id;
-        const canAct = canReview && !own && absence.status === 'PENDING';
+        const own = String(absence.userId) === user?.id;
+        const reviewer = canReview(absence);
+        const canAct = reviewer && !own && absence.status === 'PENDING';
         const statusColors = { PENDING: colors.warning, APPROVED: colors.success, REJECTED: colors.danger };
         const labels = { PENDING: 'Pendente', APPROVED: 'Aprovada', REJECTED: 'Rejeitada' };
         return <Card key={absence.id}>
@@ -127,7 +136,7 @@ export default function TeamPlanningScreen() {
             <Button title="Aprovar" icon="checkmark" onPress={() => reviewAbsence(absence, true)} style={{ flex: 1, marginRight: 6 }} />
             <Button title="Rejeitar" icon="close" variant="danger" onPress={() => reviewAbsence(absence, false)} style={{ flex: 1, marginLeft: 6 }} />
           </View> : null}
-          {(own || canReview) && absence.status !== 'REJECTED' ? <Button title="Cancelar" variant="outline" onPress={() => cancelAbsence(absence)} style={{ marginTop: 8 }} /> : null}
+          {(own && absence.status === 'PENDING' || reviewer) ? <Button title="Cancelar" variant="outline" onPress={() => cancelAbsence(absence)} style={{ marginTop: 8 }} /> : null}
         </Card>;
       })}
       {!absences.length ? <EmptyState icon="calendar-outline" text="Nenhuma solicitação de ausência registrada." /> : null}

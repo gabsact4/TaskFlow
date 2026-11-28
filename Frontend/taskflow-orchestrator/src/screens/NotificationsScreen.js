@@ -25,7 +25,7 @@ export default function NotificationsScreen({ navigation }) {
         <Text style={{ color: colors.text, fontWeight: '700' }}>Lembrete personalizado</Text>
         <Text style={{ color: colors.muted, marginTop: 3 }}>Escolha com quantos dias de antecedência receber lembretes.</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-          {[0, 1, 2, 3, 7, 14, 21, 30].map((days) => <TouchableOpacity key={days} accessibilityRole="button" accessibilityState={{ selected: reminderDays === days }} onPress={() => changeReminder(days)} style={{ paddingHorizontal: 11, paddingVertical: 7, borderRadius: 16, backgroundColor: reminderDays === days ? colors.primary : '#E5E7EB' }}><Text style={{ color: reminderDays === days ? '#fff' : colors.text, fontWeight: '600' }}>{days === 0 ? '0d' : `${days}d`}</Text></TouchableOpacity>)}
+          {[0, 1, 2, 3, 7, 14, 21, 30].map((days) => <TouchableOpacity key={days} accessibilityRole="button" accessibilityState={{ selected: reminderDays === days }} onPress={() => changeReminder(days)} style={{ paddingHorizontal: 11, paddingVertical: 7, borderRadius: 16, backgroundColor: reminderDays === days ? colors.primary : colors.card, borderWidth: 1, borderColor: reminderDays === days ? colors.primary : colors.border }}><Text style={{ color: reminderDays === days ? '#fff' : colors.text, fontWeight: '600' }}>{days === 0 ? '0d' : `${days}d`}</Text></TouchableOpacity>)}
         </View>
         <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>Os alertas críticos de vencimento hoje, amanhã e tarefas atrasadas permanecem ativos mesmo com antecedência 0.</Text>
       </View>
@@ -40,7 +40,7 @@ export default function NotificationsScreen({ navigation }) {
         contentContainerStyle={{ padding: 16 }}
         ListEmptyComponent={<EmptyState icon="notifications-off-outline" text="Nenhum prazo crítico no momento." />}
         renderItem={({ item: n }) => (
-          <Card onPress={() => openNotification(n)} style={{ flexDirection: 'row', backgroundColor: n.read ? '#fff' : '#EEF2FF' }}>
+          <Card onPress={() => openNotification(n)} style={{ flexDirection: 'row', backgroundColor: n.read ? colors.card : colors.primary + '18' }}>
             <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: (n.type === 'CRITICAL' ? colors.danger : colors.primary) + '22', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={ICONS[n.type?.toLowerCase()] || 'notifications-outline'} size={20} color={n.type === 'CRITICAL' ? colors.danger : colors.primary} />
             </View>

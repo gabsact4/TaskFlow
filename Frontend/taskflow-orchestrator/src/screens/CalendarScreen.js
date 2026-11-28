@@ -3,7 +3,7 @@ import { ScrollView, View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { colors, PRIORITY } from '../theme';
-import { SectionTitle, EmptyState } from '../components/ui';
+import { SectionTitle, EmptyState, Button } from '../components/ui';
 import TaskCard from '../components/TaskCard';
 import { todayKey } from '../utils/format';
 
@@ -11,7 +11,7 @@ const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Jul
 const WEEK = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
 export default function CalendarScreen({ navigation }) {
-  const { visibleTasks } = useApp();
+  const { visibleTasks, can, visibleProjects, canManageProject } = useApp();
   const [cursor, setCursor] = useState(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); });
   const [selected, setSelected] = useState(todayKey());
 
@@ -30,11 +30,12 @@ export default function CalendarScreen({ navigation }) {
   }, [visibleTasks]);
 
   const dayTasks = byDate[selected] || [];
+  const taskProjects = visibleProjects.filter(canManageProject);
   const change = (n) => setCursor(new Date(year, month + n, 1));
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 16 }}>
-      <View style={{ backgroundColor: '#fff', borderRadius: 14, padding: 12 }}>
+      <View style={{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 14, padding: 12 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <TouchableOpacity onPress={() => change(-1)} style={{ padding: 6 }}><Ionicons name="chevron-back" size={22} color={colors.text} /></TouchableOpacity>
           <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>{MONTHS[month]} {year}</Text>
@@ -67,6 +68,9 @@ export default function CalendarScreen({ navigation }) {
           })}
         </View>
       </View>
+
+      {can('createProject') ? <Button title="Criar projeto" icon="folder-outline" variant="outline" onPress={() => navigation.navigate('NovoProjeto')} style={{ marginTop: 14 }} /> : null}
+      {can('createTask') && taskProjects.length > 0 ? <Button title="Criar tarefa neste dia" icon="add-circle-outline" onPress={() => navigation.navigate('NovaTarefa', { dueDate: selected, projectId: taskProjects[0].id })} style={{ marginTop: 8 }} /> : null}
 
       <SectionTitle>Tarefas do dia {selected.split('-').reverse().join('/')}</SectionTitle>
       {dayTasks.length === 0 ? <EmptyState icon="calendar-outline" text="Nenhuma tarefa com prazo neste dia." /> : null}

@@ -18,7 +18,22 @@
     "plugins": [
       "expo-font",
       "expo-asset",
-      ["expo-camera", { "cameraPermission": "Permita que o TaskFlow leia QR Codes para criar tarefas.", "barcodeScannerEnabled": true, "recordAudioAndroid": false }]
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Permita que o TaskFlow leia QR Codes para criar tarefas.",
+          "barcodeScannerEnabled": true,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Permita que o TaskFlow use o microfone para ditar tarefas.",
+          "speechRecognitionPermission": "Permita que o TaskFlow reconheça sua fala para preencher tarefas.",
+          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox", "com.google.android.tts"]
+        }
+      ]
     ]
   }
 }
