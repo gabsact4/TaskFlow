@@ -1,12 +1,12 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
-// Use o host do Metro no Expo Go (celular físico e emulador). 10.0.2.2
-// só funciona dentro do emulador Android e não é acessível pelo celular real.
 const expoHost = Constants.expoConfig?.hostUri?.split(':')[0]
   || Constants.manifest?.debuggerHost?.split(':')[0];
 const host = Platform.OS === 'android' ? (expoHost || '10.0.2.2') : 'localhost';
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || `http://${host}:8080`).replace(/\/$/, '');
+const configuredApiUrl = (process.env.EXPO_PUBLIC_API_URL || '').trim();
+const developmentApiUrl = __DEV__ ? `http://${host}:8080` : '';
+export const API_URL = (configuredApiUrl || developmentApiUrl).replace(/\/$/, '');
 
 let token = null;
 export const setToken = (value) => { token = value; };
@@ -14,6 +14,10 @@ export const setToken = (value) => { token = value; };
 export const authHeaders = () => token ? { Authorization: `Bearer ${token}` } : {};
 
 export async function requestRaw(path, options = {}) {
+  if (!API_URL) {
+    throw new Error('A API não foi configurada nesta versão. O APK precisa ser compilado com EXPO_PUBLIC_API_URL apontando para uma API HTTPS pública.');
+  }
+
   let response;
   const fetchOptions = options;
   const isFormData = typeof FormData !== 'undefined' && fetchOptions.body instanceof FormData;

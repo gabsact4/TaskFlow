@@ -19,7 +19,10 @@ EXPO_PUBLIC_API_URL=http://192.168.1.20:8080 npx expo start
 
 No PowerShell do Windows, configure a URL antes de iniciar com `$env:EXPO_PUBLIC_API_URL="http://192.168.1.20:8080"; npm run android`. Troque o IP pelo endereço do computador na rede. No celular, `localhost` aponta para o próprio celular, então a API também precisa estar acessível pelo IP da máquina.
 
+
 O backend precisa ter o banco, `JWT_SECRET` e as chaves de criptografia configurados. Para Expo Web, configure também `CORS_ALLOWED_ORIGINS` no backend com a origem usada pelo Expo.
+
+Para que um APK funcione em qualquer rede Wi-Fi, a API precisa estar publicada em um endereço HTTPS acessível pela internet. Defina `EXPO_PUBLIC_API_URL` no ambiente/perfil usado pelo EAS antes de compilar. Esse endereço fica embutido no APK; `localhost`, `10.0.2.2` e IPs privados só funcionam em ambientes locais específicos.
 
 ## Funcionalidades conectadas
 

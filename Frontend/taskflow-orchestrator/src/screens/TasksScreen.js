@@ -27,7 +27,7 @@ export default function TasksScreen({ navigation }) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ padding: 16, paddingBottom: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.border, marginBottom: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 12, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.border, marginBottom: 10 }}>
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput value={q} onChangeText={setQ} placeholder="Buscar tarefas" placeholderTextColor={colors.muted} style={{ flex: 1, paddingVertical: 10, paddingHorizontal: 8, color: colors.text }} />
           <VoiceInputButton label="Buscar por voz" onTranscript={(transcript) => setQ(transcript.replace(/^(buscar|procure|encontre)\s+(as?\s+)?tarefas?\s*/i, '').trim())} style={{ borderWidth: 0, minHeight: 38, paddingHorizontal: 4 }} />
