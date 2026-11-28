@@ -9,7 +9,7 @@ import DatePickerField from '../components/DatePickerField';
 import { request, requestRaw } from '../api';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { analyzeSentiment, googleCalendarUrl, suggestActionSteps, suggestTags } from '../utils/smartFeatures';
 
@@ -40,9 +40,13 @@ export default function TaskDetailScreen({ route, navigation }) {
   React.useEffect(() => {
     let active = true;
     if (!task) return () => { active = false; };
-    Promise.all([request(`/tasks/${id}/work-logs`), request(`/tasks/${id}/comments`), request(`/tasks/${id}/attachments`)]).then(([logs, commentRows, attachmentRows]) => {
-      if (active) { setWorkLogs(logs); setComments(commentRows); setAttachments(attachmentRows); }
-    }).catch((error) => { if (active) { setWorkLogsError(error.message); setCommentsError(error.message); setAttachmentsError(error.message); } });
+    const loadSection = async (path, onData, onError) => {
+      try { const data = await request(path); if (active) { onData(data); onError(''); } }
+      catch (error) { if (active) onError(error.message); }
+    };
+    loadSection(`/tasks/${id}/work-logs`, setWorkLogs, setWorkLogsError);
+    loadSection(`/tasks/${id}/comments`, setComments, setCommentsError);
+    loadSection(`/tasks/${id}/attachments`, setAttachments, setAttachmentsError);
     return () => { active = false; };
   }, [id, !!task]);
   if (!task) return <EmptyState text="Tarefa não encontrada." />;
@@ -99,9 +103,14 @@ export default function TaskDetailScreen({ route, navigation }) {
   ]);
   const uploadAsset = async (asset) => {
     if (!asset?.uri) return;
-    const name = asset.name || asset.fileName || asset.uri.split('/').pop() || 'imagem';
+    const mimeType = asset.mimeType || ({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp' }[asset.uri.split('?')[0].split('.').pop()?.toLowerCase()]);
+    let name = asset.name || asset.fileName || asset.uri.split('/').pop()?.split('?')[0] || '';
+    if (!name || !name.includes('.')) {
+      const extension = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp' })[mimeType] || 'bin';
+      name = `${name || 'imagem'}.${extension}`;
+    }
     const form = new FormData();
-    form.append('file', asset.file || { uri: asset.uri, name, type: asset.mimeType || asset.type || 'application/octet-stream' });
+    form.append('file', asset.file || { uri: asset.uri, name, type: mimeType || 'application/octet-stream' });
     setUploading(true);
     try {
       const saved = await request(`/tasks/${id}/attachments`, { method: 'POST', body: form });
